@@ -25,7 +25,7 @@ async function page({prefs={countdown:0},scripts=[{id:'s1',title:'Test take',bod
   },[prefs,scripts,raw]);
   if(init)await ctx.addInitScript(init);
   const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.goto(url);
+  await p.goto(url+'/app');
   p.errors=errors;p.ctx=ctx;
   p.state=expr=>p.evaluate(expr);
   // waitForFunction compiles strings with eval, which the page's CSP blocks, so poll instead.

@@ -3,183 +3,102 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Lensline">
-<meta name="theme-color" content="#F6F6F4">
-<title>Lensline</title>
-<meta name="description" content="A teleprompter for vertical video. Your script sits right under the lens, so you keep eye contact while you record.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F6F6F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0E0E" media="(prefers-color-scheme: dark)">
+<title>Lensline: a teleprompter that keeps eye contact</title>
+<meta name="description" content="Lensline puts your script in a narrow column right under the camera, so you keep eye contact while you record Reels, Shorts and TikToks. Free, in the browser.">
+<meta property="og:title" content="Lensline: read your script, keep eye contact">
+<meta property="og:description" content="A teleprompter for vertical video. Your words sit right under the lens.">
+<meta property="og:image" content="/shots/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/site.css">
 <script defer src="/_vercel/insights/script.js"></script>
-<script defer src="/lib.js"></script>
-<script defer src="/app.js"></script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
-  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
-  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
-  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15"/><path d="M4 20v-5h5"/></symbol>
-  <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
-  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></symbol>
-  <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></symbol>
-  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
-  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
-  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+  <symbol id="f-modes" viewBox="0 0 24 24"><path d="M4 6h16M7 11h10M9 16h6"/></symbol>
+  <symbol id="f-live" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="f-frame" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M3 8V5a2 2 0 0 1 2-2M21 8V5a2 2 0 0 0-2-2M3 16v3a2 2 0 0 0 2 2M21 16v3a2 2 0 0 1-2 2"/></symbol>
+  <symbol id="f-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></symbol>
+  <symbol id="f-takes" viewBox="0 0 24 24"><rect x="4" y="6" width="11" height="14" rx="2"/><path d="M9 3h9a2 2 0 0 1 2 2v12"/></symbol>
+  <symbol id="f-keys" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></symbol>
 </svg>
 
-<!-- Scripts -->
-<main id="library" class="screen page">
-  <header class="lib-top">
-    <img class="wordmark" src="/brand/wordmark.svg" alt="Lensline" width="132" height="28">
-    <button id="newScript" class="btn ink sm" type="button"><svg class="ic"><use href="#i-plus"/></svg>New script</button>
-  </header>
-  <h1 class="lib-h">Scripts</h1>
-  <ul id="list" class="list" aria-label="Scripts"></ul>
-  <div id="empty" class="empty hide">
-    <img src="/icon.svg" alt="" width="56" height="56">
-    <h2>Write what you want to say</h2>
-    <p>Paste a script, open the camera, and read it from just under the lens. Your scripts stay on this device.</p>
-    <button id="firstScript" class="btn ink" type="button">Write a script</button>
-  </div>
+<header class="nav">
+  <a href="/" class="brand" aria-label="Lensline home"><picture><source srcset="/brand/wordmark-light.svg" media="(prefers-color-scheme: dark)"><img src="/brand/wordmark.svg" alt="Lensline" width="132" height="28"></picture></a>
+  <nav><a href="#how" class="nl">How it works</a><a href="#features" class="nl">Features</a><a class="btn ink sm" href="/app">Open the app</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><i></i>Teleprompter for vertical video</p>
+      <h1>Read your script.<br>Keep eye contact.</h1>
+      <p class="lede">Lensline puts your words in a narrow column right under the camera, so your eyes barely move. Viewers see you talking to them, not reading.</p>
+      <div class="cta"><a class="btn ink lg" href="/app">Open Lensline</a><a class="btn line lg" href="#how">How it works</a></div>
+      <ul class="facts"><li>Free</li><li>Safari and Chrome</li><li>Nothing to install</li><li>Scripts stay on your device</li></ul>
+    </div>
+    <div class="hero-art">
+      <div class="phone"><img src="/shots/camera.jpg" alt="The Lensline camera screen. The script sits in a panel right under the lens, with the current line in bold." width="390" height="844"></div>
+      <div class="float f1"><i class="live-dot"></i><div><b>Voice follow</b><span>Waits when you pause</span></div></div>
+    </div>
+  </section>
+
+  <section id="why" class="why">
+    <div class="sec-head">
+      <p class="eyebrow">Why it works</p>
+      <h2>Your eyes stay where the lens is</h2>
+      <p>With wide lines halfway down the screen, your eyes sweep side to side and drift down. On camera, that looks like reading. Lensline keeps a few words at a time right under the lens.</p>
+    </div>
+    <div class="compare">
+      <figure class="cmp">
+        <div class="mock bad" aria-hidden="true"><i class="lens"></i><div class="lines"><i></i><i></i><i></i><i></i><i></i></div><i class="gaze"></i></div>
+        <figcaption><b>A typical prompter</b>Long lines in the middle of the screen. Your gaze drops and scans.</figcaption>
+      </figure>
+      <figure class="cmp">
+        <div class="mock good" aria-hidden="true"><i class="lens"></i><div class="lines"><i></i><i></i><i></i></div><i class="gaze"></i></div>
+        <figcaption><b>Lensline</b>One short, bright line just below the camera. Your gaze barely moves.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="how" class="flow">
+    <div class="sec-head"><p class="eyebrow">How it works</p><h2>Write it, frame it, say it</h2></div>
+    <ol class="steps">
+      <li><div class="phone sm"><img src="/shots/editor.jpg" alt="Writing a script in the editor" width="390" height="844" loading="lazy"></div><h3><span>1</span>Write</h3><p>Paste your script or type it in. It saves on your phone as you go.</p></li>
+      <li><div class="phone sm"><img src="/shots/camera-grid.jpg" alt="The camera with grid and Reels safe zone turned on" width="390" height="844" loading="lazy"></div><h3><span>2</span>Frame</h3><p>The preview is the exact 9:16 frame you get. Add a grid or the Reels safe zone.</p></li>
+      <li><div class="phone sm"><img src="/shots/review.jpg" alt="Reviewing a take with thumbnails of earlier takes" width="390" height="844" loading="lazy"></div><h3><span>3</span>Record</h3><p>Read the bright line, keep the takes you like, and save straight to Photos.</p></li>
+    </ol>
+  </section>
+
+  <section id="features" class="features">
+    <div class="sec-head"><p class="eyebrow">Features</p><h2>Made for talking to camera</h2></div>
+    <div class="fgrid">
+      <article><svg class="ic"><use href="#f-modes"/></svg><h3>Three ways to read</h3><p>Scroll at a steady pace, Voice that follows you and waits when you stop, or Phrases, a few big words at a time.</p></article>
+      <article><svg class="ic"><use href="#f-live"/></svg><h3>Adjust mid-take</h3><p>Tap to pause, drag to go back, and change speed or text size without stopping the recording.</p></article>
+      <article><svg class="ic"><use href="#f-frame"/></svg><h3>What you see is what you get</h3><p>The preview is the true 9:16 frame of your video, with pinch zoom and 0.5× on phones that have an ultra-wide.</p></article>
+      <article><svg class="ic"><use href="#f-light"/></svg><h3>Light and framing</h3><p>A screen-edge ring light for dim rooms, a thirds grid, a Reels safe zone and a mic meter that warns you about silence.</p></article>
+      <article><svg class="ic"><use href="#f-takes"/></svg><h3>Takes, not do-overs</h3><p>Record as many takes as you need, flip between them, and save or share the one you like.</p></article>
+      <article><svg class="ic"><use href="#f-keys"/></svg><h3>Desk setups too</h3><p>Keyboard shortcuts, Bluetooth page turners, and mirrored text for glass teleprompter rigs.</p></article>
+    </div>
+  </section>
+
+  <section class="final">
+    <img src="/icon.svg" alt="" width="64" height="64">
+    <h2>Try it on your next video</h2>
+    <p>Works best on a phone. Add it to your home screen and it opens like an app.</p>
+    <a class="btn ink lg" href="/app">Open Lensline</a>
+  </section>
 </main>
 
-<!-- Editor -->
-<section id="editor" class="screen page hide">
-  <header class="bar">
-    <button id="toLibrary" class="icon-btn" type="button" aria-label="All scripts"><svg class="ic"><use href="#i-back"/></svg></button>
-    <span class="bar-fill"></span>
-    <button id="doneTyping" class="text-btn hide" type="button">Done</button>
-    <button id="deleteScript" class="icon-btn" type="button" aria-label="Delete script"><svg class="ic"><use href="#i-trash"/></svg></button>
-  </header>
-  <div class="write">
-    <input id="title" class="title-in" placeholder="Title" aria-label="Title" autocomplete="off" maxlength="80" enterkeyhint="next">
-    <textarea id="script" aria-label="Script" placeholder="Write or paste your script."></textarea>
-  </div>
-  <footer class="ed-foot">
-    <div class="stats"><span id="meta">No words yet</span><span id="editorNote" class="note" role="status"></span></div>
-    <button id="go" class="btn ink lg" type="button"><i class="dot-red"></i>Record</button>
-  </footer>
-</section>
-
-<!-- Camera -->
-<section id="camera" class="screen cam hide" data-state="idle">
-  <div id="frame" class="frame">
-    <video id="cam" autoplay playsinline muted></video>
-    <div id="grid" class="grid hide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <div id="safe" class="safe hide" aria-hidden="true"><span>Keep your face and text inside</span></div>
-    <div id="focus" class="focus hide" aria-hidden="true"></div>
-  </div>
-  <canvas id="camCanvas" class="offscreen" aria-hidden="true"></canvas>
-  <div id="ring" class="ring hide" aria-hidden="true"></div>
-
-  <div id="prompter" class="prompter" aria-label="Prompter. Tap to play or pause, drag to move.">
-    <div id="pv" class="pv"><div id="text" class="ptext"></div></div>
-    <div id="phrase" class="phrase hide" aria-live="off"></div>
-    <div class="pfoot">
-      <div class="pbar"><i id="progress"></i></div>
-      <button id="restart" class="pchip hide" type="button">Start from top</button>
-    </div>
-  </div>
-
-  <div class="side left">
-    <div id="timer" class="timer hide"><i></i><span id="timerV">0:00</span><span id="timerEst"></span></div>
-    <div id="meter" class="meter" title="Microphone level" aria-hidden="true"><svg class="ic"><use href="#i-mic"/></svg><b></b><b></b><b></b><b></b><b></b></div>
-  </div>
-  <div class="side right">
-    <button id="flipCam" class="round hide" type="button" aria-label="Switch camera"><svg class="ic"><use href="#i-flip"/></svg></button>
-    <button id="torch" class="round hide" type="button" aria-label="Flash" aria-pressed="false"><svg class="ic"><use href="#i-flash"/></svg></button>
-    <button id="gridBtn" class="round" type="button" aria-label="Grid" aria-pressed="false"><svg class="ic"><use href="#i-grid"/></svg></button>
-    <button id="ringBtn" class="round" type="button" aria-label="Ring light" aria-pressed="false"><svg class="ic"><use href="#i-ring"/></svg></button>
-  </div>
-
-  <div class="dock">
-    <div id="zoomChips" class="zooms hide" role="group" aria-label="Zoom"></div>
-    <div id="live" class="live">
-      <button id="smaller" type="button" aria-label="Smaller text"><span class="a-sm">A</span></button>
-      <button id="bigger" type="button" aria-label="Larger text"><span class="a-lg">A</span></button>
-      <span class="sep"></span>
-      <button id="slower" type="button" aria-label="Slower">&minus;</button>
-      <output id="liveV">140 wpm</output>
-      <button id="faster" type="button" aria-label="Faster">+</button>
-    </div>
-    <div id="listening" class="live listen hide"><button id="smaller2" type="button" aria-label="Smaller text"><span class="a-sm">A</span></button><button id="bigger2" type="button" aria-label="Larger text"><span class="a-lg">A</span></button><span class="sep"></span><span class="lbl"><i></i><span id="listenV">Follows your voice</span></span></div>
-    <div class="shutter">
-      <button id="back" class="round lg" type="button" aria-label="Close camera"><svg class="ic"><use href="#i-close"/></svg></button>
-      <button id="recBtn" class="rec" type="button" aria-label="Start recording"><i></i></button>
-      <button id="settingsBtn" class="round lg" type="button" aria-label="Settings"><svg class="ic"><use href="#i-sliders"/></svg></button>
-    </div>
-  </div>
-  <div id="count" class="count hide" aria-live="assertive"><span></span><small>Tap the button to cancel</small></div>
-</section>
-
-<!-- Review -->
-<section id="review" class="screen page review hide">
-  <header class="bar">
-    <button id="reviewBack" class="icon-btn" type="button" aria-label="Back to camera"><svg class="ic"><use href="#i-back"/></svg></button>
-    <span class="bar-title" id="takeTitle">Take 1</span>
-    <button id="deleteTake" class="icon-btn" type="button" aria-label="Delete take"><svg class="ic"><use href="#i-trash"/></svg></button>
-  </header>
-  <div class="player"><video id="out" controls playsinline></video></div>
-  <div id="takes" class="takes" role="group" aria-label="Takes"></div>
-  <div class="rv-actions">
-    <button id="again" class="btn line lg" type="button">Retake</button>
-    <button id="save" class="btn ink lg" type="button"><svg class="ic"><use href="#i-share"/></svg><span id="saveV">Save video</span></button>
-  </div>
-  <button id="finish" class="text-btn finish" type="button">Done</button>
-</section>
-
-<!-- Settings -->
-<div id="sheet" class="sheet hide" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-  <div class="scrim" id="scrim"></div>
-  <div class="panel">
-    <header><h2 id="sheetTitle">Settings</h2><button id="sheetClose" class="text-btn" type="button">Done</button></header>
-    <div class="panel-body">
-      <h3>Prompter</h3>
-      <div class="row"><span class="lbl">Mode</span><div class="seg" data-pref="mode" data-options="scroll:Scroll,voice:Voice,phrases:Phrases"></div></div>
-      <p class="hint" id="modeHint"></p>
-      <div class="row" id="speedRow"><label class="lbl" for="wpm">Speed</label><input type="range" id="wpm" min="80" max="240" step="5"><output id="wpmV"></output></div>
-      <div class="row"><label class="lbl" for="size">Text size</label><input type="range" id="size" min="20" max="56" step="1"><output id="sizeV"></output></div>
-      <div class="row"><span class="lbl">Width</span><div class="seg" data-pref="width" data-options="narrow:Narrow,medium:Medium,wide:Wide"></div></div>
-      <div class="row"><span class="lbl">Look</span><div class="seg" data-pref="look" data-options="light:Light,dark:Dark"></div></div>
-      <label class="row switch"><span class="lbl">Mirror text<small>For glass teleprompter rigs</small></span><input type="checkbox" role="switch" data-pref="mirror"></label>
-
-      <h3>Recording</h3>
-      <div class="row"><span class="lbl">Countdown</span><div class="seg" data-pref="countdown" data-options="0:Off,3:3s,5:5s,10:10s"></div></div>
-      <div class="row"><span class="lbl">Frame</span><div class="seg" data-pref="format" data-options="reel:9:16,full:Full camera"></div></div>
-      <label class="row switch"><span class="lbl">Stop when the script ends</span><input type="checkbox" role="switch" data-pref="autostop"></label>
-
-      <h3>Camera</h3>
-      <label class="row switch"><span class="lbl">Grid</span><input type="checkbox" role="switch" data-pref="grid"></label>
-      <label class="row switch"><span class="lbl">Reels safe zone<small>Shows where captions and buttons will sit</small></span><input type="checkbox" role="switch" data-pref="safe"></label>
-      <label class="row switch"><span class="lbl">Ring light<small>Turns the screen edge white to light your face</small></span><input type="checkbox" role="switch" data-pref="ring"></label>
-      <div class="row hide" id="exposureRow"><label class="lbl" for="exposure">Brightness</label><input type="range" id="exposure"><output id="exposureV"></output></div>
-
-      <h3>Eye contact</h3>
-      <ul class="tips">
-        <li>Keep the width on Narrow. Your eyes barely move, so it reads as eye contact.</li>
-        <li>Hold the phone at eye level and at least an arm's length away.</li>
-        <li>Read the bright line. It sits right under the camera.</li>
-      </ul>
-      <div class="keys">
-        <h3>Keyboard and page turners</h3>
-        <dl><dt>R or Enter</dt><dd>Record / stop</dd><dt>Space</dt><dd>Play / pause text</dd><dt>&uarr; &darr;</dt><dd>Speed</dd><dt>&larr; &rarr; or Page keys</dt><dd>Previous / next line</dd></dl>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="dialog" class="dialog hide" role="alertdialog" aria-modal="true" aria-labelledby="dialogMsg">
-  <div class="card"><p id="dialogMsg"></p><div class="dialog-actions"><button id="dialogNo" class="btn line" type="button">Cancel</button><button id="dialogYes" class="btn danger" type="button">Delete</button></div></div>
-</div>
-<p id="toast" class="toast hide" role="status"></p>
+<footer class="foot">
+  <picture><source srcset="/brand/wordmark-light.svg" media="(prefers-color-scheme: dark)"><img src="/brand/wordmark.svg" alt="Lensline" width="100" height="21"></picture>
+  <p>Your scripts are stored in your browser and never uploaded.</p>
+</footer>
 </body>
 </html>
