@@ -7,6 +7,7 @@ function start(port=0){
   const server=http.createServer((req,res)=>{
     let p=decodeURIComponent(new URL(req.url,'http://x').pathname);
     if(p==='/')p='/index.html';
+    if(!path.extname(p))p+='.html';
     const file=path.join(root,p);
     if(!file.startsWith(root)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);return res.end()}
     for(const h of headers)res.setHeader(h.key,h.value);

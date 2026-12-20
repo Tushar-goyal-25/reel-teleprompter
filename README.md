@@ -1,14 +1,56 @@
-# Lensline
+<p align="center"><img src="brand/wordmark.svg" alt="Lensline" width="220"></p>
 
-A teleprompter for vertical video. Your script sits right under the camera, in a narrow column, so your eyes barely move and it reads as eye contact.
+A teleprompter for vertical video. Your script sits in a narrow column right under the camera, so your eyes barely move and the take reads as eye contact.
 
-## What it does
+Runs in the browser, installs as a PWA, no account. Scripts and takes never leave the device.
 
-- **Scripts**: keep as many as you like. They save on the device as you type.
-- **Three prompter modes**: Scroll (steady pace), Voice (follows what you say and waits when you stop), Phrases (a few big words at a time).
-- **Live controls on camera**: tap the text to pause, drag to move, change speed and text size mid-take, keyboard and Bluetooth page-turner support.
-- **Camera**: true 9:16 framing that matches the saved file, zoom (pinch or 1×/2×, 0.5× where the phone has an ultra-wide), flash, tap to focus and brightness where the browser supports them, grid, Reels safe zone, screen ring light, mic level meter with a warning if no sound comes in.
-- **Takes**: record several, compare, save or share the best, delete the rest.
+<p>
+<img src="shots/library.jpg" width="19%" alt="Scripts">
+<img src="shots/editor.jpg" width="19%" alt="Editor">
+<img src="shots/camera.jpg" width="19%" alt="Recording">
+<img src="shots/camera-grid.jpg" width="19%" alt="Framing tools">
+<img src="shots/review.jpg" width="19%" alt="Review">
+</p>
+
+## Features
+
+**Prompter**
+- Three modes: **Scroll** at a steady words-per-minute that holds while you're quiet, **Voice** that follows what you say and waits when you stop, **Phrases** that shows a few big words at a time. Scroll and Phrases read the mic level, so they work in every browser.
+- Pause button (or tap the text), drag to move back, change speed and text size mid-take.
+- Keyboard and Bluetooth page-turner support (space, arrows, page up/down).
+- Mirror mode for glass teleprompter rigs.
+
+**Camera**
+- True 9:16 frame: what you see is the file you get, cropped on a canvas if the camera won't deliver portrait.
+- Zoom chips and pinch zoom (native where supported, digital otherwise), 0.5× when the phone exposes an ultra-wide lens.
+- Flash, tap to focus, brightness, rule-of-thirds grid, Reels safe-zone overlay, screen ring light.
+- Mic level meter that warns if no sound is coming in. Screen stays awake while recording.
+- Countdown (3, 5 or 10 s).
+
+**Takes**
+- Record several takes per script, flip between them with thumbnails, save or share the best.
+- Saves as MP4 where the browser can record it, WebM otherwise.
+
+**Scripts**
+- Saved as you type, search, duplicate, record straight from the list.
+- Reading-time estimate at your current speed.
+
+Light and dark themes follow the system.
+
+<p>
+<img src="docs/empty.jpg" width="24%" alt="First run">
+<img src="docs/library-dark.jpg" width="24%" alt="Dark mode">
+<img src="docs/settings-dark.jpg" width="24%" alt="Settings">
+</p>
+<img src="docs/editor-desktop.jpg" width="98%" alt="Editor on desktop">
+
+## How it works
+
+- **No build step.** Plain HTML, CSS and JavaScript. `lib.js` holds the pure logic (word timing, phrase splitting, voice matching) and is unit-tested in Node; `app.js` is the UI.
+- **Voice follow.** The Web Speech API streams what you say. `follow()` takes the last few spoken words and looks for them in a window just behind and ahead of your place in the script, scoring matches by word, by distance and by direction. It moves forward on a fairly confident match and only moves back on a very confident one, so a misheard word can't throw you off.
+- **Strict CSP.** `script-src 'self'`, `style-src 'self'`, no inline code or styles anywhere. Dynamic values go through CSS custom properties set from JS. A test fails the build if any page has inline script, style or event handlers.
+- **Recording.** `MediaRecorder` with MP4/H.264 first. When the frame needs cropping or digital zoom, frames are drawn to a canvas and recorded from `captureStream`.
+- **Type.** Atkinson Hyperlegible Next, chosen for legibility at a glance, self-hosted as a 34 KB Latin subset.
 
 ## Run locally
 
@@ -16,7 +58,7 @@ A teleprompter for vertical video. Your script sits right under the camera, in a
 node tests/serve.cjs
 ```
 
-Then open http://127.0.0.1:4173. The server sends the same security headers as production.
+Open http://127.0.0.1:4173 for the landing page and http://127.0.0.1:4173/app for the app. The server sends the same security headers as production (`vercel.json`).
 
 ## Tests
 
@@ -24,8 +66,10 @@ Then open http://127.0.0.1:4173. The server sends the same security headers as p
 node --test tests/*.test.cjs
 ```
 
-The browser tests use Playwright with a fake camera. Without Playwright installed they are skipped.
+Unit tests for `lib.js`, security checks on the pages and headers, and browser tests that drive the whole app in Chromium with a fake camera and microphone. Without Playwright installed the browser tests are skipped.
 
 ## Brand
 
-`brand/` holds the logo (`logo.svg`), wordmark (`wordmark.svg`) and a square app icon (`icon-full.svg`). The type is Atkinson Hyperlegible Next, chosen for legibility at a glance. The red dot is the lens.
+The logo is the dotless ı from the typeface with a red recording dot as its tittle: the camera sits where your eye would be. Files are in `brand/`.
+
+Font: Atkinson Hyperlegible Next, SIL Open Font License (`fonts/LICENSE.txt`).

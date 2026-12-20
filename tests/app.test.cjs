@@ -25,7 +25,7 @@ async function page({prefs={countdown:0},scripts=[{id:'s1',title:'Test take',bod
   },[prefs,scripts,raw]);
   if(init)await ctx.addInitScript(init);
   const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.goto(url);
+  await p.goto(url+'/app');
   p.errors=errors;p.ctx=ctx;
   p.state=expr=>p.evaluate(expr);
   // waitForFunction compiles strings with eval, which the page's CSP blocks, so poll instead.
@@ -124,6 +124,43 @@ test('tap the text to pause and resume without stacking animation loops',{skip},
   assert.equal(await p.state('playing'),false);
   await p.ctx.close();
 });
+
+test('the pause button stops and restarts the text',{skip},async()=>{
+  const p=await page();await p.openCamera();
+  assert.equal(await p.getAttribute('#playText','aria-label'),'Play text');
+  await p.click('#recBtn');await p.until('recording()&&y>0');
+  assert.equal(await p.getAttribute('#playText','aria-label'),'Pause text');
+  await p.click('#playText');
+  assert.equal(await p.state('playing'),false);assert.equal(await p.state('recording()'),true);
+  const y=await p.state('y');await p.waitForTimeout(250);assert.equal(await p.state('y'),y);
+  await p.click('#playText');assert.equal(await p.state('playing'),true);await p.until(v=>y>v,y);
+  await p.click('#recBtn');await p.waitForSelector('#review:not(.hide)');
+  assert.deepEqual(p.errors,[]);await p.ctx.close();
+});
+
+for(const mode of ['scroll','phrases']){
+  test(`${mode}: text waits while you are quiet and carries on when you talk`,{skip},async()=>{
+    const p=await page({prefs:{countdown:0,mode}});await p.openCamera();
+    await p.until('!!analyser');
+    // Silence the fake microphone, then make it loud again.
+    const mic=level=>p.evaluate(l=>{analyser.getByteTimeDomainData=b=>{for(let i=0;i<b.length;i++)b[i]=128+(i%2?l:-l)}},level);
+    await mic(0);await p.evaluate('lastVoice=0');
+    await p.click('#recBtn');await p.until('recording()');
+    await p.waitForTimeout(1200);
+    const y=await p.state('y'),pi=await p.state('pi');
+    await p.waitForTimeout(600);
+    assert.equal(await p.state('y'),y);assert.equal(await p.state('pi'),pi);
+    await p.until("document.getElementById('prompter').classList.contains('waiting')");
+    await mic(60);
+    if(mode==='scroll')await p.until(v=>y>v,y);else await p.until(v=>pi>v,pi,6000);
+    assert.equal(await p.$eval('#prompter',e=>e.classList.contains('waiting')),false);
+    // Turned off, the text keeps its pace through silence.
+    await mic(0);await p.evaluate("setPref('waitQuiet',false)");
+    if(mode==='scroll'){const y2=await p.state('y');await p.waitForTimeout(1500);assert.ok(await p.state('y')>y2)}
+    await p.click('#recBtn');await p.waitForSelector('#review:not(.hide)');
+    assert.deepEqual(p.errors,[]);await p.ctx.close();
+  });
+}
 
 test('keyboard: R records and stops, Space pauses, arrows change speed',{skip},async()=>{
   const p=await page();await p.openCamera();

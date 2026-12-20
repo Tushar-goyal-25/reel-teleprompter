@@ -12,7 +12,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
   raw(k){try{return localStorage.getItem(k)}catch(e){return null}}
 };
-const DEFAULTS={wpm:140,size:30,width:'narrow',mode:'scroll',look:'light',mirror:false,countdown:3,format:'reel',autostop:false,grid:false,safe:false,ring:false};
+const DEFAULTS={wpm:140,size:30,width:'narrow',mode:'scroll',look:'light',mirror:false,countdown:3,format:'reel',autostop:false,waitQuiet:true,grid:false,safe:false,ring:false};
 const P=Object.assign({},DEFAULTS,store.get(KEY.prefs,{}));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -33,10 +33,15 @@ let doc=null;
 
 /* ---------- Navigation ---------- */
 let screen='library';
+const DEPTH={library:0,editor:1,camera:2,review:3};
+const THEME={library:['#F6F6F4','#0E0E0E'],editor:['#FFFFFF','#171717'],camera:['#000000','#000000'],review:['#F6F6F4','#0E0E0E']};
 function go(name){
-  screen=name;
+  const from=screen;screen=name;
   ['library','editor','camera','review'].forEach(s=>$(s).classList.toggle('hide',s!==name));
-  document.querySelector('meta[name=theme-color]').content=name==='camera'?'#000000':name==='editor'?'#FFFFFF':'#F6F6F4';
+  const el=$(name),anim=name==='camera'?'in-fade':name==='review'&&from==='camera'?'in-up':DEPTH[name]>DEPTH[from]?'in-push':'in-pop';
+  el.classList.remove('in-push','in-pop','in-up','in-fade');
+  if(from!==name){void el.offsetWidth;el.classList.add(anim)}
+  $$('meta[name=theme-color]').forEach((m,i)=>{m.content=THEME[name][i]});
   if(name!=='library'&&!history.state?.trap)history.pushState({trap:1},'');
 }
 // The system back gesture steps back one screen instead of leaving the app.
@@ -48,6 +53,7 @@ addEventListener('popstate',()=>{
   if(screen!=='library')history.pushState({trap:1},'');
 });
 function goBack(){
+  if(!$('menu').classList.contains('hide'))return closeMenu();
   if(screen==='editor')closeEditor();
   else if(screen==='camera')closeCamera();
   else if(screen==='review')backToCamera();
@@ -56,6 +62,7 @@ function goBack(){
 /* ---------- Toast + confirm ---------- */
 let toastT=0;
 function toast(msg,low){
+  if(low===undefined)low=screen!=='camera';
   const t=$('toast');t.textContent=msg;t.classList.toggle('low',!!low);t.classList.toggle('cam',screen==='camera'&&!low);t.classList.remove('hide');
   t.style.animation='none';void t.offsetWidth;t.style.animation='';
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hide'),2800);
@@ -77,43 +84,100 @@ function when(t){
   if(d.toDateString()===y.toDateString())return'Yesterday';
   return day.format(d);
 }
-function renderLibrary(){
-  const list=$('list');list.textContent='';
-  scripts.sort((a,b)=>b.updated-a.updated);
-  for(const s of scripts){
-    const n=L.words(s.body).length;
-    const li=document.createElement('li'),b=document.createElement('button');
-    b.className='item';b.type='button';
-    b.innerHTML='<span class="txt"><b></b><small></small></span><svg class="ic"><use href="#i-chev"/></svg>';
-    b.querySelector('b').textContent=L.title(s);
-    b.querySelector('small').textContent=`${when(s.updated)} \u00b7 ${n} ${n===1?'word':'words'} \u00b7 ${L.clock(L.seconds(n,P.wpm))}`;
-    b.onclick=()=>openEditor(s);
-    li.append(b);list.append(li);
-  }
-  list.classList.toggle('hide',!scripts.length);
-  $('empty').classList.toggle('hide',!!scripts.length);
-  $('newScript').classList.toggle('hide',!scripts.length);
+function preview(s){
+  const t=String(s.body||'').trim(),first=s.title?.trim()?t:t.split('\n').slice(1).join(' ');
+  return first.replace(/\s+/g,' ').slice(0,220);
 }
+function renderLibrary(){
+  const list=$('list'),q=$('search').value.trim().toLowerCase();list.textContent='';
+  scripts.sort((a,b)=>b.updated-a.updated);
+  const shown=q?scripts.filter(s=>(s.title+' '+s.body).toLowerCase().includes(q)):scripts;
+  for(const s of shown){
+    const n=L.words(s.body).length,name=L.title(s);
+    const li=document.createElement('li');li.className='card';
+    li.innerHTML='<button class="item" type="button"><b></b><span class="pre"></span><span class="meta"><span class="pill"></span><span class="wc"></span><span>\u00b7</span><span class="dt"></span></span></button>'+
+      '<div class="card-acts"><button class="mini more" type="button"><svg class="ic"><use href="#i-more"/></svg></button><button class="mini rec" type="button"><i></i></button></div>';
+    li.querySelector('b').textContent=name;
+    li.querySelector('.pre').textContent=preview(s);
+    li.querySelector('.pill').textContent=L.clock(L.seconds(n,P.wpm));
+    li.querySelector('.wc').textContent=`${n} ${n===1?'word':'words'}`;
+    li.querySelector('.dt').textContent=when(s.updated);
+    li.querySelector('.item').onclick=()=>openEditor(s);
+    const more=li.querySelector('.more'),rec=li.querySelector('.rec');
+    more.setAttribute('aria-label','More for '+name);more.onclick=()=>openMenu(s);
+    rec.setAttribute('aria-label','Record '+name);rec.disabled=!n;rec.onclick=()=>recordFrom(s);
+    list.append(li);
+  }
+  const has=scripts.length;
+  list.classList.toggle('hide',!shown.length);
+  $('noMatch').classList.toggle('hide',!has||!!shown.length);
+  $('empty').classList.toggle('hide',!!has);
+  $('libHead').classList.toggle('hide',!has);
+  $('newScript').classList.toggle('hide',!has);
+  $('searchWrap').classList.toggle('hide',scripts.length<4);
+  const secs=scripts.reduce((a,s)=>a+L.seconds(L.words(s.body).length,P.wpm),0),mins=Math.max(1,Math.round(secs/60));
+  $('libSum').textContent=has?`${has} ${has===1?'script':'scripts'} \u00b7 about ${mins} ${mins===1?'minute':'minutes'} of talking`:'';
+}
+$('search').addEventListener('input',renderLibrary);
 function newScript(){const s={id:uid(),title:'',body:'',updated:Date.now()};scripts.unshift(s);openEditor(s);$('script').focus()}
 $('newScript').onclick=newScript;
 $('firstScript').onclick=newScript;
+const SAMPLE={title:'Try Lensline',body:`Hi. This is a sample script, so you can see how Lensline works.
+
+Look at the camera, not at the screen. The line you need is always the bright one, right under the lens.
+
+Tap the text to pause. Drag it if you lose your place.
+
+If you talk faster or slower than this, use the plus and minus buttons, or switch to Voice and it will follow you.
+
+When you are done, tap the red button, watch your take, and save the one you like.`};
+$('sampleScript').onclick=()=>{const s={id:uid(),...SAMPLE,updated:Date.now()};scripts.unshift(s);saveScripts();openEditor(s)};
+
+/* Card menu */
+let menuFor=null;
+function openMenu(s){menuFor=s;$('menuTitle').textContent=L.title(s);$('mRecord').disabled=!L.words(s.body).length;$('menu').classList.remove('hide');$('mCancel').focus()}
+function closeMenu(){$('menu').classList.add('hide');menuFor=null}
+$('mCancel').onclick=closeMenu;$('menuScrim').onclick=closeMenu;
+$('mRecord').onclick=()=>{const s=menuFor;closeMenu();if(s)recordFrom(s)};
+$('mDup').onclick=()=>{
+  const s=menuFor;closeMenu();if(!s)return;
+  scripts.unshift({id:uid(),title:(L.title(s)+' copy').slice(0,80),body:s.body,updated:Date.now()});saveScripts();renderLibrary();toast('Duplicated');
+};
+$('mDel').onclick=async()=>{
+  const s=menuFor;closeMenu();if(!s)return;
+  if(s.body.trim()&&!await ask(`Delete \u201c${L.title(s)}\u201d? This can\u2019t be undone.`))return;
+  scripts=scripts.filter(x=>x!==s);saveScripts();renderLibrary();
+};
 
 /* ---------- Editor ---------- */
 const scriptEl=$('script'),titleEl=$('title');
+function loadDoc(s){doc=s;titleEl.value=s.title;scriptEl.value=s.body;$('editorNote').textContent='';$('savedV').textContent=''}
 function openEditor(s){
-  doc=s;titleEl.value=s.title;scriptEl.value=s.body;$('editorNote').textContent='';
-  go('editor');updateMeta();fitEditor();scriptEl.scrollTop=0;
+  loadDoc(s);go('editor');updateMeta();fitEditor();scriptEl.scrollTop=0;
 }
+const MODE_NAME={scroll:'Scroll',voice:'Voice',phrases:'Phrases'};
 function updateMeta(){
-  const n=L.words(scriptEl.value).length;
-  $('meta').textContent=n?`${n} ${n===1?'word':'words'} \u00b7 about ${L.clock(L.seconds(n,P.wpm))} at ${P.wpm} wpm`:'No words yet';
+  const body=scriptEl.value,w=L.words(body),n=w.length,t=L.clock(L.seconds(n,P.wpm));
+  $('meta').textContent=n?`${n} ${n===1?'word':'words'} \u00b7 about ${t} at ${P.wpm} wpm`:'No words yet';
+  $('wordsV').textContent=`${n} ${n===1?'word':'words'}`;$('timeV').textContent=`${t} at ${P.wpm} wpm`;
+  $('pasteBtn').classList.toggle('hide',!!body.trim()||!navigator.clipboard?.readText);
+  $('sWords').textContent=n;$('sTime').textContent=t;$('sPhr').textContent=L.phrases(body).length;
+  $('pvMode').textContent=MODE_NAME[P.mode]+(P.mode==='voice'?'':` \u00b7 ${P.wpm} wpm`);
+  const mini=$('miniText');mini.className='mini-text '+P.width;mini.textContent='';
+  if(n){const head=document.createElement('span');head.textContent=w.slice(0,4).join(' ')+' ';const rest=document.createElement('span');rest.className='dim';rest.textContent=w.slice(4,40).join(' ');mini.append(head,rest)}
 }
+let savedT=0;
 function edited(){
   if(!doc)return;
   doc.title=titleEl.value;doc.body=scriptEl.value;doc.updated=Date.now();
   if(!scripts.includes(doc))scripts.unshift(doc);
   saveScripts();updateMeta();$('editorNote').textContent='';
+  const sv=$('savedV');sv.textContent='Saved on this device';sv.style.opacity=1;clearTimeout(savedT);savedT=setTimeout(()=>{sv.style.opacity=0},1600);
 }
+$('pasteBtn').onclick=async()=>{
+  try{const t=await navigator.clipboard.readText();if(t.trim()){scriptEl.value=t;edited();scriptEl.focus()}else toast('The clipboard is empty.')}
+  catch(e){toast('Paste was blocked. Long-press in the box and choose Paste.')}
+};
 scriptEl.addEventListener('input',edited);
 titleEl.addEventListener('input',edited);
 titleEl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scriptEl.focus()}});
@@ -127,6 +191,7 @@ $('deleteScript').onclick=async()=>{
   if(doc.body.trim()&&!await ask('Delete this script? This can\u2019t be undone.'))return;
   scripts=scripts.filter(s=>s!==doc);saveScripts();doc=null;renderLibrary();go('library');
 };
+function recordFrom(s){loadDoc(s);cameraFrom='library';openCamera()}
 $('doneTyping').onclick=()=>{scriptEl.blur();titleEl.blur()};
 // iOS keyboards shrink the visual viewport, not the layout viewport.
 function fitEditor(){
@@ -144,7 +209,7 @@ addEventListener('resize',fitEditor);
 /* ---------- Prompter ---------- */
 const text=$('text'),phraseEl=$('phrase'),prompter=$('prompter'),pv=$('pv');
 let spans=[],tokens=[],lines=[],wordLine=[],lineH=0,maxY=0,pxPerWord=1;
-let y=0,playing=false,last=0,frame=0,curLine=-1,pos=0,saidTo=0;
+let flow=1,y=0,playing=false,last=0,frame=0,curLine=-1,pos=0,saidTo=0;
 let phrases=[],pi=0,phraseT=0,endT=0;
 
 function buildPrompter(body){
@@ -212,26 +277,38 @@ function loop(ts){
     y+=(target-y)*Math.min(1,dt*6);
     if(pos>=spans.length)scriptEnded();
   }else{
-    y=Math.min(maxY,y+dt*P.wpm/60*pxPerWord);
+    // Ease to a stop while you're quiet and back up to speed when you talk.
+    const want=hushed()?0:1;flow+=(want-flow)*Math.min(1,dt*5);if(Math.abs(want-flow)<.02)flow=want;
+    y=Math.min(maxY,y+dt*P.wpm/60*pxPerWord*flow);
     if(y>=maxY)scriptEnded();
   }
+  showWaiting();
   render();
   frame=requestAnimationFrame(loop);
 }
 function nextPhrase(){
   clearTimeout(phraseT);
-  phraseT=setTimeout(()=>{
-    if(!playing)return;
-    if(pi<phrases.length-1){pi++;showPhrase();nextPhrase()}else scriptEnded();
-  },L.phraseMs(phrases[pi]||'',P.wpm));
+  phraseT=setTimeout(advancePhrase,L.phraseMs(phrases[pi]||'',P.wpm));
+}
+function advancePhrase(){
+  if(!playing)return;
+  showWaiting();
+  if(hushed()){phraseT=setTimeout(advancePhrase,150);return}
+  if(pi<phrases.length-1){pi++;showPhrase();nextPhrase()}else scriptEnded();
 }
 function setPlaying(on){
   cancelAnimationFrame(frame);clearTimeout(phraseT);playing=on;last=0;
   if(on){if(P.mode==='phrases')nextPhrase();else frame=requestAnimationFrame(loop);if(P.mode==='voice')startVoice()}
   else stopVoice();
   prompter.classList.toggle('paused',!on&&recording());
+  setPlayIcon();showWaiting();
   updateRestart();
 }
+function setPlayIcon(){
+  const b=$('playText');b.setAttribute('aria-label',playing?'Pause text':'Play text');
+  b.querySelector('use').setAttribute('href',playing?'#i-pause':'#i-play');
+}
+$('playText').onclick=e=>{e.stopPropagation();togglePlay()};
 function scriptEnded(){
   if(!recording()||!P.autostop||endT)return;
   endT=setTimeout(()=>{endT=0;if(recording())stopRecording()},1500);
@@ -328,15 +405,16 @@ function cameraError(e){
     :n==='NotReadableError'?'The camera is being used by another app. Close it and try again.'
     :'Camera and microphone access is needed. Allow it in your browser settings, then try again.';
 }
-$('go').onclick=openCamera;
+let cameraFrom='editor';
+$('go').onclick=()=>{cameraFrom='editor';openCamera()};
 async function openCamera(){
-  if(!scriptEl.value.trim()){$('editorNote').textContent='Add some words first.';scriptEl.focus();scriptEl.classList.add('nudge');setTimeout(()=>scriptEl.classList.remove('nudge'),300);return}
+  if(!scriptEl.value.trim()){if(screen!=='editor')return openEditor(doc);$('editorNote').textContent='Add some words first.';scriptEl.focus();scriptEl.classList.add('nudge');setTimeout(()=>scriptEl.classList.remove('nudge'),300);return}
   if(!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia){$('editorNote').textContent='This browser can\u2019t record video. Try Safari or Chrome.';return}
   scriptEl.blur();titleEl.blur();$('go').disabled=true;
   // Create the audio context inside the tap, or iOS keeps it suspended.
   try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){actx=actx||new AC();actx.resume?.().catch(()=>{})}}catch(e){}
   try{stream=stream||await getStream()}
-  catch(e){$('editorNote').textContent=cameraError(e);return}
+  catch(e){if(screen!=='editor')openEditor(doc);$('editorNote').textContent=cameraError(e);return}
   finally{$('go').disabled=false}
   buildPrompter(scriptEl.value);
   go('camera');
@@ -459,7 +537,12 @@ $('exposure').oninput=e=>{
 };
 
 /* Microphone level, so you know you're being heard before and during a take. */
-let actx=null,analyser=null,meterSrc=null,meterRaf=0,lit=-1,quietSince=0,quietWarned=false;
+let actx=null,analyser=null,meterSrc=null,meterRaf=0,lit=-1,quietSince=0,quietWarned=false,lastVoice=0,floor=.03;
+/* Quiet for a moment while the text is running: hold it until you talk again. */
+const hushed=()=>P.waitQuiet&&P.mode!=='voice'&&!!analyser&&performance.now()-lastVoice>900;
+function showWaiting(){
+  prompter.classList.toggle('waiting',playing&&hushed()&&performance.now()-lastVoice>2200);
+}
 function setupMeter(){
   stopMeter();
   const AC=window.AudioContext||window.webkitAudioContext,at=stream?.getAudioTracks()[0];
@@ -478,6 +561,9 @@ function meterLoop(){
   let sum=0;for(const v of meterBuf){const d=(v-128)/128;sum+=d*d}
   const level=Math.min(1,Math.sqrt(sum/meterBuf.length)*7),n=Math.round(level*5);
   if(n!==lit){lit=n;bars.forEach((b,i)=>b.classList.toggle('on',i<n))}
+  // Background noise sets a floor that drifts up slowly and drops quickly; voice is well above it.
+  floor=level<floor?level:floor+(level-floor)*.002;
+  if(level>Math.max(.06,floor*2.5+.02))lastVoice=performance.now();
   if(recording()){
     if(level>.06){quietSince=0;$('meter').classList.remove('quiet')}
     else if(!quietSince)quietSince=performance.now();
@@ -555,7 +641,7 @@ async function toggleRecord(){
     r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
     r.onerror=()=>{failed=true;recordingError()};
     r.onstop=()=>{
-      const dur=(Date.now()-t0)/1000;finishRecording();
+      lastShot=snapshot();const dur=(Date.now()-t0)/1000;finishRecording();
       if(failed)return;
       if(!parts.length){if(dur<2){rec=null;toast('That take was too short. Hold record a little longer.')}else recordingError();return}
       const blob=new Blob(parts,{type:r.mimeType||type||'video/mp4'});parts=[];
@@ -582,23 +668,62 @@ function finishRecording(){
 function recordingError(){finishRecording();rec=null;toast('Couldn\u2019t record that take. Please try again.')}
 
 /* ---------- Takes ---------- */
+function snapshot(){
+  try{
+    const w=cam.videoWidth,h=cam.videoHeight;if(!w)return'';
+    const c=document.createElement('canvas'),ar=9/16;let cw=w,ch=h;if(w/h>ar)cw=h*ar;else ch=w/ar;
+    c.width=108;c.height=192;c.getContext('2d').drawImage(cam,(w-cw)/2,(h-ch)/2,cw,ch,0,0,108,192);
+    return c.toDataURL('image/jpeg',.7);
+  }catch(e){return''}
+}
+let lastShot='';
 function addTake(blob,dur){
-  takes.push({blob,url:URL.createObjectURL(blob),dur,n:++takeNo,saved:false});
+  takes.push({blob,url:URL.createObjectURL(blob),dur,n:++takeNo,saved:false,thumb:lastShot});
   ti=takes.length-1;showReview();
 }
 function showReview(){
   const t=takes[ti];if(!t)return;
-  go('review');keepAwake(false);
-  const out=$('out');out.src=t.url;
-  $('takeTitle').textContent=`Take ${t.n} \u00b7 ${L.clock(t.dur)}`;
+  if(screen!=='review')go('review');
+  keepAwake(false);
+  const out=$('out');if(out.src!==t.url){out.src=t.url;setPlayUI(false);$('seek').value=0;rangeFill($('seek'))}
+  $('takeTitle').textContent=takes.length>1?`Take ${t.n} of ${takeNo}`:`Take ${t.n}`;
+  const kind=t.blob.type.includes('mp4')?'MP4':'WebM';
+  $('takeInfo').textContent=`${L.clock(t.dur)} \u00b7 ${P.format==='reel'?'9:16':'Full camera'} \u00b7 ${kind}`;
+  $('vtime').textContent=`0:00 / ${L.clock(t.dur)}`;
   $('saveV').textContent=t.saved?'Saved':'Save video';
   const box=$('takes');box.textContent='';
   if(takes.length>1)takes.forEach((k,i)=>{
-    const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(i===ti));
-    b.innerHTML=k.saved?'<svg class="ic"><use href="#i-check"/></svg>':'';
-    b.append(`Take ${k.n}`);b.onclick=()=>{ti=i;showReview()};box.append(b);
+    const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(i===ti));b.setAttribute('aria-label',`Take ${k.n}`);
+    if(k.thumb)b.style.backgroundImage=`url("${k.thumb}")`;
+    b.innerHTML=(k.saved?'<i class="ok"><svg class="ic"><use href="#i-check"/></svg></i>':'')+`<span>${L.clock(k.dur)}</span>`;
+    b.onclick=()=>{ti=i;showReview()};box.append(b);
   });
 }
+/* Video player */
+const out=$('out'),vbox=$('vbox');
+function setPlayUI(on){
+  vbox.classList.toggle('playing',on);
+  const u=$('playPause').querySelector('use');u.setAttribute('href',on?'#i-pause':'#i-play');
+  $('playPause').setAttribute('aria-label',on?'Pause':'Play');
+}
+function togglePlayback(){if(out.paused){out.play().catch(()=>{})}else out.pause()}
+$('playBig').onclick=togglePlayback;$('playPause').onclick=togglePlayback;
+out.addEventListener('click',()=>{vbox.classList.add('touched');setTimeout(()=>vbox.classList.remove('touched'),1800);togglePlayback()});
+out.addEventListener('play',()=>setPlayUI(true));
+out.addEventListener('pause',()=>setPlayUI(false));
+out.addEventListener('ended',()=>setPlayUI(false));
+out.addEventListener('timeupdate',()=>{
+  const t=takes[ti],d=isFinite(out.duration)?out.duration:(t?.dur||0);
+  if(!seeking&&d){$('seek').value=Math.round(out.currentTime/d*1000);rangeFill($('seek'))}
+  $('vtime').textContent=`${L.clock(out.currentTime)} / ${L.clock(d)}`;
+});
+let seeking=false;
+$('seek').addEventListener('input',()=>{
+  seeking=true;rangeFill($('seek'));
+  const d=isFinite(out.duration)?out.duration:(takes[ti]?.dur||0);
+  if(d)out.currentTime=$('seek').value/1000*d;
+});
+$('seek').addEventListener('change',()=>{seeking=false});
 function dropTake(i){const t=takes[i];if(!t)return;URL.revokeObjectURL(t.url);takes.splice(i,1)}
 function clearTakes(){const out=$('out');out.pause();out.removeAttribute('src');out.load?.();while(takes.length)dropTake(0);ti=-1}
 function backToCamera(){$('out').pause();go('camera');keepAwake(true);layout();resetPosition()}
@@ -630,14 +755,14 @@ async function closeCamera(){
   if(unsaved&&!await ask(unsaved===1?'Leave without saving your take?':`Leave without saving ${unsaved} takes?`,'Leave'))return;
   closeSheet();setPlaying(false);stopCanvas();clearTakes();stopTracks();keepAwake(false);
   rec=null;facing='user';deviceId=null;zoom=1;
-  if(doc){go('editor');fitEditor()}else{renderLibrary();go('library')}
+  if(doc&&cameraFrom==='editor'){go('editor');updateMeta();fitEditor()}else{doc=null;renderLibrary();go('library')}
 }
 $('back').onclick=closeCamera;
 
 /* ---------- Settings ---------- */
 function rangeFill(r){r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min||1)*100+'%')}
 const MODE_HINT={
-  scroll:'Moves at a steady pace. Tap the text to pause, drag to go back.',
+  scroll:'Moves at a steady pace and holds when you stop talking. Tap the text to pause, drag to go back.',
   voice:SR?'Moves as you talk and waits when you stop. Most browsers need a connection for this.':'Not available in this browser. Chrome and Safari support it.',
   phrases:'A few words at a time, big and right under the lens. Swipe up or down to skip.'
 };
@@ -650,6 +775,7 @@ function reflectPrefs(){
   $('speedRow').classList.toggle('hide',P.mode==='voice');
   $('liveV').textContent=P.wpm+' wpm';
   $('live').classList.toggle('hide',P.mode==='voice');$('listening').classList.toggle('hide',P.mode!=='voice');
+  $$('#modeTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===P.mode)));
   $('gridBtn').setAttribute('aria-pressed',String(P.grid));$('ringBtn').setAttribute('aria-pressed',String(P.ring));
 }
 function applyOverlays(){
@@ -672,13 +798,14 @@ $$('.seg[data-pref]').forEach(seg=>{
     seg.append(b);
   }
 });
+$$('#modeTabs button').forEach(b=>{if(b.dataset.mode==='voice'&&!SR){b.disabled=true;b.title='Not available in this browser'}b.onclick=()=>setPref('mode',b.dataset.mode)});
 $$('input[type=checkbox][data-pref]').forEach(c=>c.onchange=()=>setPref(c.dataset.pref,c.checked));
 $('wpm').oninput=e=>setPref('wpm',+e.target.value);
 $('size').oninput=e=>setPref('size',+e.target.value);
 const nudgeWpm=d=>setPref('wpm',clamp(P.wpm+d,80,240));
 const nudgeSize=d=>setPref('size',clamp(P.size+d,20,56));
 $('slower').onclick=()=>nudgeWpm(-10);$('faster').onclick=()=>nudgeWpm(10);
-for(const [id,d] of [['smaller',-3],['bigger',3],['smaller2',-3],['bigger2',3]])$(id).onclick=()=>nudgeSize(d);
+for(const [id,d] of [['smaller',-3],['bigger',3]])$(id).onclick=()=>nudgeSize(d);
 $('gridBtn').onclick=()=>setPref('grid',!P.grid);
 $('ringBtn').onclick=()=>setPref('ring',!P.ring);
 function openSheet(){$('sheet').classList.remove('hide');$('sheetClose').focus()}
@@ -688,6 +815,7 @@ $('settingsBtn').onclick=openSheet;$('sheetClose').onclick=closeSheet;$('scrim')
 /* ---------- Keyboard and page turners ---------- */
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
+    if(!$('menu').classList.contains('hide'))return closeMenu();
     if(!$('dialog').classList.contains('hide'))return answer(false);
     if(!$('sheet').classList.contains('hide'))return closeSheet();
   }
