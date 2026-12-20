@@ -332,3 +332,7 @@ input[type=checkbox][role=switch]:checked::after{transform:translateX(18px);back
 
 @media(max-height:600px){.lib-head{margin:12px 0 12px}.dock{gap:8px;padding-top:24px}.rec-btn{width:66px;height:66px}.rec-btn i{width:52px;height:52px}.modes{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/* Text play/pause and waiting-for-voice state */
+#playText .ic{width:18px;height:18px;stroke-width:2.4}
+.prompter.waiting:not(.paused) .pv::after{content:"Waiting for you to talk";position:absolute;left:0;right:0;top:calc(var(--size) * 1.3 * 2 + var(--size) * .55);text-align:center;font-size:13px;font-weight:700;opacity:.4;animation:inFade .3s}
+.prompter.waiting .ptrack i{opacity:.5}

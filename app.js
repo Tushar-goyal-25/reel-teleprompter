@@ -12,7 +12,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
   raw(k){try{return localStorage.getItem(k)}catch(e){return null}}
 };
-const DEFAULTS={wpm:140,size:30,width:'narrow',mode:'scroll',look:'light',mirror:false,countdown:3,format:'reel',autostop:false,grid:false,safe:false,ring:false};
+const DEFAULTS={wpm:140,size:30,width:'narrow',mode:'scroll',look:'light',mirror:false,countdown:3,format:'reel',autostop:false,waitQuiet:true,grid:false,safe:false,ring:false};
 const P=Object.assign({},DEFAULTS,store.get(KEY.prefs,{}));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -209,7 +209,7 @@ addEventListener('resize',fitEditor);
 /* ---------- Prompter ---------- */
 const text=$('text'),phraseEl=$('phrase'),prompter=$('prompter'),pv=$('pv');
 let spans=[],tokens=[],lines=[],wordLine=[],lineH=0,maxY=0,pxPerWord=1;
-let y=0,playing=false,last=0,frame=0,curLine=-1,pos=0,saidTo=0;
+let flow=1,y=0,playing=false,last=0,frame=0,curLine=-1,pos=0,saidTo=0;
 let phrases=[],pi=0,phraseT=0,endT=0;
 
 function buildPrompter(body){
@@ -277,26 +277,38 @@ function loop(ts){
     y+=(target-y)*Math.min(1,dt*6);
     if(pos>=spans.length)scriptEnded();
   }else{
-    y=Math.min(maxY,y+dt*P.wpm/60*pxPerWord);
+    // Ease to a stop while you're quiet and back up to speed when you talk.
+    const want=hushed()?0:1;flow+=(want-flow)*Math.min(1,dt*5);if(Math.abs(want-flow)<.02)flow=want;
+    y=Math.min(maxY,y+dt*P.wpm/60*pxPerWord*flow);
     if(y>=maxY)scriptEnded();
   }
+  showWaiting();
   render();
   frame=requestAnimationFrame(loop);
 }
 function nextPhrase(){
   clearTimeout(phraseT);
-  phraseT=setTimeout(()=>{
-    if(!playing)return;
-    if(pi<phrases.length-1){pi++;showPhrase();nextPhrase()}else scriptEnded();
-  },L.phraseMs(phrases[pi]||'',P.wpm));
+  phraseT=setTimeout(advancePhrase,L.phraseMs(phrases[pi]||'',P.wpm));
+}
+function advancePhrase(){
+  if(!playing)return;
+  showWaiting();
+  if(hushed()){phraseT=setTimeout(advancePhrase,150);return}
+  if(pi<phrases.length-1){pi++;showPhrase();nextPhrase()}else scriptEnded();
 }
 function setPlaying(on){
   cancelAnimationFrame(frame);clearTimeout(phraseT);playing=on;last=0;
   if(on){if(P.mode==='phrases')nextPhrase();else frame=requestAnimationFrame(loop);if(P.mode==='voice')startVoice()}
   else stopVoice();
   prompter.classList.toggle('paused',!on&&recording());
+  setPlayIcon();showWaiting();
   updateRestart();
 }
+function setPlayIcon(){
+  const b=$('playText');b.setAttribute('aria-label',playing?'Pause text':'Play text');
+  b.querySelector('use').setAttribute('href',playing?'#i-pause':'#i-play');
+}
+$('playText').onclick=e=>{e.stopPropagation();togglePlay()};
 function scriptEnded(){
   if(!recording()||!P.autostop||endT)return;
   endT=setTimeout(()=>{endT=0;if(recording())stopRecording()},1500);
@@ -525,7 +537,12 @@ $('exposure').oninput=e=>{
 };
 
 /* Microphone level, so you know you're being heard before and during a take. */
-let actx=null,analyser=null,meterSrc=null,meterRaf=0,lit=-1,quietSince=0,quietWarned=false;
+let actx=null,analyser=null,meterSrc=null,meterRaf=0,lit=-1,quietSince=0,quietWarned=false,lastVoice=0,floor=.03;
+/* Quiet for a moment while the text is running: hold it until you talk again. */
+const hushed=()=>P.waitQuiet&&P.mode!=='voice'&&!!analyser&&performance.now()-lastVoice>900;
+function showWaiting(){
+  prompter.classList.toggle('waiting',playing&&hushed()&&performance.now()-lastVoice>2200);
+}
 function setupMeter(){
   stopMeter();
   const AC=window.AudioContext||window.webkitAudioContext,at=stream?.getAudioTracks()[0];
@@ -544,6 +561,9 @@ function meterLoop(){
   let sum=0;for(const v of meterBuf){const d=(v-128)/128;sum+=d*d}
   const level=Math.min(1,Math.sqrt(sum/meterBuf.length)*7),n=Math.round(level*5);
   if(n!==lit){lit=n;bars.forEach((b,i)=>b.classList.toggle('on',i<n))}
+  // Background noise sets a floor that drifts up slowly and drops quickly; voice is well above it.
+  floor=level<floor?level:floor+(level-floor)*.002;
+  if(level>Math.max(.06,floor*2.5+.02))lastVoice=performance.now();
   if(recording()){
     if(level>.06){quietSince=0;$('meter').classList.remove('quiet')}
     else if(!quietSince)quietSince=performance.now();
@@ -742,7 +762,7 @@ $('back').onclick=closeCamera;
 /* ---------- Settings ---------- */
 function rangeFill(r){r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min||1)*100+'%')}
 const MODE_HINT={
-  scroll:'Moves at a steady pace. Tap the text to pause, drag to go back.',
+  scroll:'Moves at a steady pace and holds when you stop talking. Tap the text to pause, drag to go back.',
   voice:SR?'Moves as you talk and waits when you stop. Most browsers need a connection for this.':'Not available in this browser. Chrome and Safari support it.',
   phrases:'A few words at a time, big and right under the lens. Swipe up or down to skip.'
 };

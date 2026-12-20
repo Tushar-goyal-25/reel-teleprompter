@@ -122,6 +122,7 @@
     <div id="pv" class="pv"><div id="text" class="ptext"></div></div>
     <div id="phrase" class="phrase hide" aria-live="off"></div>
     <div class="pfoot">
+      <div class="pgroup"><button id="playText" type="button" aria-label="Play text"><svg class="ic"><use href="#i-play"/></svg></button></div>
       <div class="pgroup">
         <button id="smaller" type="button" aria-label="Smaller text"><span class="a-sm">A</span></button>
         <button id="bigger" type="button" aria-label="Larger text"><span class="a-lg">A</span></button>
@@ -206,6 +207,7 @@
       <div class="row"><label class="lbl" for="size">Text size</label><input type="range" id="size" min="20" max="56" step="1"><output id="sizeV"></output></div>
       <div class="row"><span class="lbl">Width</span><div class="seg" data-pref="width" data-options="narrow:Narrow,medium:Medium,wide:Wide"></div></div>
       <div class="row"><span class="lbl">Look</span><div class="seg" data-pref="look" data-options="light:Light,dark:Dark"></div></div>
+      <label class="row switch" id="waitRow"><span class="lbl">Wait when I stop talking<small>Scroll and Phrases hold while you're quiet</small></span><input type="checkbox" role="switch" data-pref="waitQuiet"></label>
       <label class="row switch"><span class="lbl">Mirror text<small>For glass teleprompter rigs</small></span><input type="checkbox" role="switch" data-pref="mirror"></label>
 
       <h3>Recording</h3>

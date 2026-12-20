@@ -15,8 +15,8 @@ Runs in the browser, installs as a PWA, no account. Scripts and takes never leav
 ## Features
 
 **Prompter**
-- Three modes: **Scroll** at a steady words-per-minute, **Voice** that follows what you say and waits when you stop, **Phrases** that shows a few big words at a time.
-- Tap the text to pause, drag to move back, change speed and text size mid-take.
+- Three modes: **Scroll** at a steady words-per-minute that holds while you're quiet, **Voice** that follows what you say and waits when you stop, **Phrases** that shows a few big words at a time. Scroll and Phrases read the mic level, so they work in every browser.
+- Pause button (or tap the text), drag to move back, change speed and text size mid-take.
 - Keyboard and Bluetooth page-turner support (space, arrows, page up/down).
 - Mirror mode for glass teleprompter rigs.
 
