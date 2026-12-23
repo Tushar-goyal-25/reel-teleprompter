@@ -94,6 +94,8 @@ for(const mode of ['scroll','phrases']){
     assert.equal(await p.state('playing'),true);
     if(mode==='scroll')await p.until('y>0');
     else await p.until(f=>document.getElementById('phrase').textContent!==f,first);
+    // Takes under half a second are dropped as accidental taps.
+    await p.until('(Date.now()-t0)>600');
     await p.click('#recBtn');await p.waitForSelector('#review:not(.hide)');
     assert.deepEqual(p.errors,[]);await p.ctx.close();
   });

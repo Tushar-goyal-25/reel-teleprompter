@@ -3,8 +3,15 @@
   "configurations": [
     {
       "name": "lensline",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["tests/serve.cjs", "4173"],
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
       "port": 4173
     }
   ]
