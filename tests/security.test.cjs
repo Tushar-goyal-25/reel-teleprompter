@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const root=resolve(__dirname,'..');
-const pages=['index.html','app.html'].map(f=>readFileSync(resolve(root,f),'utf8'));
+const pages=['site/index.html','app.html'].map(f=>readFileSync(resolve(root,f),'utf8'));
 const csp=JSON.parse(readFileSync(resolve(root,'vercel.json'),'utf8')).headers[0].headers.find(h=>h.key==='Content-Security-Policy').value;
 
 test('CSP allows only same-origin scripts and styles',()=>{

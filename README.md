@@ -46,7 +46,8 @@ Light and dark themes follow the system.
 
 ## How it works
 
-- **No build step.** Plain HTML, CSS and JavaScript. `lib.js` holds the pure logic (word timing, phrase splitting, voice matching) and is unit-tested in Node; `app.js` is the UI.
+- **The app has no framework.** The camera app is plain HTML, CSS and JavaScript, so it starts fast on a phone. `lib.js` holds the pure logic (word timing, phrase splitting, voice matching) and is unit-tested in Node; `app.js` is the UI.
+- **The landing page is React.** It lives in `site/`, is built with Vite, and uses animated components from [React Bits](https://reactbits.dev): BlurText, RotatingText, SplitText, ScrollReveal, CountUp, TiltedCard, SpotlightCard, Magnet, AnimatedContent, FadeContent, Noise and GradualBlur. They are copied into `site/src/bits/` (MIT + Commons Clause, see the licence there). The build copies the app next to it in `dist/`.
 - **Voice follow.** The Web Speech API streams what you say. `follow()` takes the last few spoken words and looks for them in a window just behind and ahead of your place in the script, scoring matches by word, by distance and by direction. It moves forward on a fairly confident match and only moves back on a very confident one, so a misheard word can't throw you off.
 - **Strict CSP.** `script-src 'self'`, `style-src 'self'`, no inline code or styles anywhere. Dynamic values go through CSS custom properties set from JS. A test fails the build if any page has inline script, style or event handlers.
 - **Recording.** `MediaRecorder` with MP4/H.264 first. When the frame needs cropping or digital zoom, frames are drawn to a canvas and recorded from `captureStream`.
@@ -55,10 +56,20 @@ Light and dark themes follow the system.
 ## Run locally
 
 ```bash
+npm install
+npm run dev
+```
+
+Open http://127.0.0.1:5173 for the landing page and http://127.0.0.1:5173/app for the app.
+
+To check the production build with the same security headers as Vercel (`vercel.json`):
+
+```bash
+npm run build
 node tests/serve.cjs
 ```
 
-Open http://127.0.0.1:4173 for the landing page and http://127.0.0.1:4173/app for the app. The server sends the same security headers as production (`vercel.json`).
+That serves `dist/` at http://127.0.0.1:4173.
 
 ## Tests
 
@@ -66,7 +77,7 @@ Open http://127.0.0.1:4173 for the landing page and http://127.0.0.1:4173/app fo
 node --test tests/*.test.cjs
 ```
 
-Unit tests for `lib.js`, security checks on the pages and headers, and browser tests that drive the whole app in Chromium with a fake camera and microphone. Without Playwright installed the browser tests are skipped.
+Unit tests for `lib.js`, security checks on the pages and headers, browser tests that drive the whole app in Chromium with a fake camera and microphone, and a build of the landing page loaded under the production CSP. Without Playwright installed the browser tests are skipped.
 
 ## Brand
 

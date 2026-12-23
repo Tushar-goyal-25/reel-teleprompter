@@ -643,7 +643,9 @@ async function toggleRecord(){
     r.onstop=()=>{
       lastShot=snapshot();const dur=(Date.now()-t0)/1000;finishRecording();
       if(failed)return;
-      if(!parts.length){if(dur<2){rec=null;toast('That take was too short. Hold record a little longer.')}else recordingError();return}
+      // An accidental double tap makes a take of a fraction of a second; drop it rather than keep a useless clip.
+      if(dur<.5||(!parts.length&&dur<2)){rec=null;parts=[];toast('That take was too short. Hold record a little longer.');return}
+      if(!parts.length){recordingError();return}
       const blob=new Blob(parts,{type:r.mimeType||type||'video/mp4'});parts=[];
       addTake(blob,dur);
     };
